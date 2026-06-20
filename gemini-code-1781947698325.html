@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arthurplayz | Command Center</title>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+
+        :root {
+            --primary: #ff007f;
+            --secondary: #00dfd8;
+            --discord: #5865F2;
+            --download: #00ff88;
+            --dark-bg: #07080c;
+            --card-bg: rgba(20, 22, 30, 0.85);
+            --locked: #4a4d53;
+            --error: #ff3333;
+        }
+
+        body { background-color: var(--dark-bg); color: #fff; overflow-x: hidden; padding-bottom: 60px; }
+
+        /* Navigation */
+        nav {
+            display: flex; justify-content: space-between; align-items: center; padding: 20px 8%;
+            background: rgba(7, 8, 12, 0.95); position: fixed; width: 100%; top: 0; z-index: 1000;
+            border-bottom: 1px solid rgba(255, 0, 127, 0.2); backdrop-filter: blur(12px);
+        }
+        .logo { font-size: 1.8rem; font-weight: 800; background: linear-gradient(45deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* USER DISPLAY SA TAAS */
+        .user-badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(0, 223, 216, 0.3);
+            color: #e0e0e0;
+            font-weight: 600;
+        }
+        .user-badge.user-active {
+            border-color: var(--secondary);
+            background: rgba(0, 223, 216, 0.1);
+            color: var(--secondary);
+        }
+
+        /* FPS Counter */
+        #fpsCounter {
+            position: fixed; top: 85px; right: 20px; background: rgba(0, 0, 0, 0.8);
+            color: var(--secondary); padding: 5px 10px; border-radius: 5px; font-family: monospace;
+            font-size: 0.9rem; border: 1px solid var(--secondary); z-index: 999;
+        }
+
+        /* ANIME CYBERPUNK BACKGROUND EFFECTS */
+        .bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; overflow: hidden; z-index: -2; background: #040508; perspective: 300px; }
+        .moving-grid { position: absolute; width: 200%; height: 200%; top: -50%; left: -50%; background-image: linear-gradient(rgba(255, 0, 127, 0.1) 2px, transparent 2px), linear-gradient(90deg, rgba(255, 0, 127, 0.1) 2px, transparent 2px); background-size: 40px 40px; transform: rotateX(70deg); animation: gridScroll 8s linear infinite; }
+        .bg-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(7,8,12,0.4) 0%, var(--dark-bg) 90%); z-index: -1; }
+        
+        .anime-particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .particle { position: absolute; background: linear-gradient(135deg, var(--secondary), var(--primary)); border-radius: 50%; animation: floatAnime 15s linear infinite; opacity: 0.6; }
+        
+        @keyframes gridScroll { 0% { background-position: 0 0; } 100% { background-position: 0 40px; } }
+        @keyframes floatAnime {
+            0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+        }
+
+        /* Hero Layout */
+        .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 120px 20px 40px; z-index: 1; }
+        .hero h1 { font-size: 4rem; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; background: linear-gradient(45deg, var(--primary), #9a4eff, var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero p { font-size: 1.1rem; color: #e0e0e0; margin-bottom: 25px; max-width: 700px; }
+        
+        .btn { padding: 14px 28px; font-size: 0.95rem; font-weight: 600; border-radius: 50px; text-decoration: none; text-transform: uppercase; transition: 0.3s; display: inline-flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; border: none; }
+        
+        .btn-download { background: linear-gradient(45deg, #00ff88, #00dfd8); color: #0b0c10; box-shadow: 0 5px 20px rgba(0, 255, 136, 0.3); }
+        .btn-download.locked { background: var(--locked) !important; color: #888 !important; cursor: not-allowed !important; box-shadow: none !important; transform: none !important; opacity: 0.5; }
+        
+        .btn-discord { background-color: rgba(88, 101, 242, 0.2); color: white; border: 1px solid var(--discord); }
+        .btn-synix-discord { background: rgba(0, 223, 216, 0.1); color: white; border: 1px solid var(--secondary); }
+        .btn-container { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
+
+        .auth-gate-banner { background: rgba(255, 0, 127, 0.1); border: 1px dashed var(--primary); padding: 15px; border-radius: 12px; margin-bottom: 25px; width: 100%; max-width: 500px; transition: 0.3s ease; }
+        .auth-gate-banner.unlocked { background: rgba(0, 255, 136, 0.1); border: 1px dashed var(--download); color: #00ff88; }
+        .auth-gate-banner.error-state { background: rgba(255, 51, 51, 0.15); border: 1px dashed var(--error); color: var(--error); }
+
+        /* INPUT BOXES */
+        .password-box { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-bottom: 25px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(5px); }
+        .password-box input { padding: 12px; border-radius: 6px; border: 1px solid var(--secondary); background: #111; color: #fff; text-align: center; font-size: 1rem; }
+        .password-box button { background: linear-gradient(45deg, var(--primary), var(--secondary)); color: #000; font-weight: bold; padding: 12px; border-radius: 6px; border: none; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+        .password-box button:hover { transform: translateY(-1px); opacity: 0.9; }
+
+        /* 🔒 REAL ADMINISTRATOR USER LIST TABLE (HIDDEN BY DEFAULT) */
+        .admin-panel {
+            display: none; width: 100%; max-width: 550px; background: rgba(20, 22, 30, 0.95);
+            border: 2px solid var(--primary); border-radius: 12px; padding: 20px; margin-top: 30px;
+            box-shadow: 0 0 30px rgba(255, 0, 127, 0.3); text-align: left; z-index: 10;
+        }
+        .admin-panel h3 { color: var(--primary); font-size: 1.3rem; margin-bottom: 15px; text-transform: uppercase; border-bottom: 1px solid rgba(255,0,127,0.3); padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center;}
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        .admin-table th, .admin-table td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .admin-table th { background: rgba(255, 0, 127, 0.2); color: #fff; }
+        .admin-table td { color: #ccc; font-family: monospace; }
+        .btn-clear { background: #ff3333; color: white; padding: 5px 10px; font-size: 0.75rem; border: none; border-radius: 4px; cursor: pointer; text-transform: uppercase; font-weight: bold;}
+
+        /* LIVE TERMINAL CONSOLE LOG SCREEN */
+        .terminal-container {
+            width: 100%; max-width: 550px; background: #07080c; border: 1px solid #1f2335;
+            border-radius: 8px; margin-top: 35px; box-shadow: 0 10px 25px rgba(0,0,0,0.7); overflow: hidden;
+        }
+        .terminal-header {
+            background: #16161e; padding: 8px 15px; display: flex; justify-content: space-between;
+            align-items: center; border-bottom: 1px solid #1f2335; font-size: 0.8rem; font-family: monospace; color: #7aa2f7;
+        }
+        .terminal-dots { display: flex; gap: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .dot-r { background: #f7768e; } .dot-y { background: #e0af68; } .dot-g { background: #9ece6a; }
+        .terminal-body {
+            padding: 15px; font-family: 'Courier New', Courier, monospace; font-size: 0.85rem;
+            text-align: left; background: #0a0b10; height: 130px; overflow-y: auto; color: #a9b1d6;
+            line-height: 1.5; scroll-behavior: smooth;
+        }
+        .log-line { margin-bottom: 4px; display: flex; gap: 8px; }
+        .log-time { color: #565f89; }
+        .log-info { color: #7aa2f7; }
+        .log-success { color: #73daca; font-weight: bold; }
+        .log-error { color: #f7768e; font-weight: bold; }
+
+        /* STATUS BAR SA BABA */
+        .status-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #07080c;
+            border-top: 1px solid rgba(0, 223, 216, 0.3); padding: 10px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.85rem; color: #aaa; z-index: 1000;
+        }
+        .status-online { color: #00ff88; display: flex; align-items: center; gap: 5px; }
+        .status-dot { width: 8px; height: 8px; background: #00ff88; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px #00ff88; }
+    </style>
+</head>
+<body>
+
+    <div id="fpsCounter">FPS: --</div>
+
+    <div class="bg-container">
+        <div class="moving-grid"></div>
+        <div class="anime-particles" id="particlesContainer"></div>
+        <div class="bg-overlay"></div>
+    </div>
+
+    <!-- NAVIGATION WITH USER TOP BADGE -->
+    <nav>
+        <div class="logo">arthurplayz</div>
+        <div class="user-badge" id="topUserBadge">User: Guest</div>
+    </nav>
+
+    <section class="hero">
+        <h1>arthurplayz</h1>
+        <p>Please log in with your credentials to gain system entry and access the downloads.</p>
+
+        <!-- Top Notification Status Bar -->
+        <div class="auth-gate-banner" id="lockNotice">
+            🔒 Step 1: Please enter the <strong>4-Digit Access Key</strong>.
+        </div>
+
+        <!-- STEP 1: PASSWORD SYSTEM -->
+        <div class="password-box" id="step1Box">
+            <input type="password" id="keyInput" placeholder="ENTER 4-DIGIT KEY" style="letter-spacing: 2px;" maxlength="7">
+            <button onclick="checkPassword()">Next Step</button>
+        </div>
+
+        <!-- STEP 2: ANY USER EMAIL INPUT SYSTEM -->
+        <div class="password-box" id="step2Box" style="display: none;">
+            <input type="email" id="emailInput" placeholder="ENTER YOUR EMAIL">
+            <button onclick="saveAndVerifyUserEmail()">Submit & Unlock</button>
+        </div>
+
+        <!-- Action Control Buttons -->
+        <div class="btn-container">
+            <button class="btn btn-download locked" id="downloadBtn" disabled>
+                <span>Locked (Verification Required)</span>
+            </button>
+
+            <a href="https://discord.gg/R7Jr8RTEk" class="btn btn-discord" target="_blank">Join Main Discord</a>
+            <a href="https://discord.gg/S5cfKTsu5" class="btn btn-synix-discord" target="_blank">Synix FFA Discord</a>
+        </div>
+
+        <!-- 🔒 THE REAL ADMINISTRATOR USER LIST SECRET PANEL -->
+        <div class="admin-panel" id="secretAdminPanel">
+            <h3>🛡️ Real Administrator User List <button class="btn-clear" onclick="clearUserList()">Clear List</button></h3>
+            <p style="font-size: 0.85rem; color: #aaa; margin-bottom: 10px;">Ito ang listahan ng lahat ng mga gumamit at naglagay ng email sa iyong panel:</p>
+            <div style="max-height: 200px; overflow-y: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Email Address Registered</th>
+                            <th>Time Logged</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userListTableBody">
+                        <!-- Dito automatic papasok ang mga email list ng users -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- LIVE ON-SCREEN TERMINAL LOG CONTAINER -->
+        <div class="terminal-container">
+            <div class="terminal-header">
+                <div class="terminal-dots">
+                    <div class="dot dot-r"></div>
+                    <div class="dot dot-y"></div>
+                    <div class="dot dot-g"></div>
+                </div>
+                <span>arthurplayz@console:~</span>
+            </div>
+            <div class="terminal-body" id="terminalBody"></div>
+        </div>
+    </section>
+
+    <!-- STATUS BAR SA BABA -->
+    <div class="status-bar">
+        <div class="status-online"><span class="status-dot"></span> System Operational</div>
+        <div id="unlockStatus">Status: Awaiting Verification Token...</div>
+    </div>
+
+    <script>
+        const SECRET_PASSWORD = "1643";
+        const ADMIN_COMMAND_KEY = "showlist"; // Type mo ito sa Step 1 password box para makita mo ang listahan!
+        const FILE_DOWNLOAD_URL = "https://www.mediafire.com/file/dcbi87yoi8n2zq7/modsfps.zip/file";
+
+        const lockNotice = document.getElementById('lockNotice');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const step1Box = document.getElementById('step1Box');
+        const step2Box = document.getElementById('step2Box');
+        const keyInput = document.getElementById('keyInput');
+        const emailInput = document.getElementById('emailInput');
+        const unlockStatus = document.getElementById('unlockStatus');
+        const fpsCounter = document.getElementById('fpsCounter');
+        const terminalBody = document.getElementById('terminalBody');
+        const particlesContainer = document.getElementById('particlesContainer');
+        const topUserBadge = document.getElementById('topUserBadge');
+        const secretAdminPanel = document.getElementById('secretAdminPanel');
+        const userListTableBody = document.getElementById('userListTableBody');
+
+        function writeToTerminal(message, type = "info") {
+            const now = new Date();
+            const timestamp = now.toTimeString().split(' ')[0];
+            let typeClass = "log-info";
+            let prefix = "[INFO]";
+            
+            if (type === "success") { typeClass = "log-success"; prefix = "[OK]"; }
+            else if (type === "error") { typeClass = "log-error"; prefix = "[ERR]"; }
+
+            const line = document.createElement('div');
+            line.className = "log-line";
+            line.innerHTML = `<span class="log-time">${timestamp}</span> <span class="${typeClass}">${prefix} ${message}</span>`;
+            terminalBody.appendChild(line);
+            terminalBody.scrollTop = terminalBody.scrollHeight;
+        }
+
+        writeToTerminal("Initializing gateway security system...", "info");
+
+        // STEP 1: PASSWORD OR SECRET ADMIN KEY CHECK
+        function checkPassword() {
+            const userIn = keyInput.value.trim();
+            
+            // SECRET KEY LOGIC PARA SA REAL ADMINISTRATOR
+            if (userIn.toLowerCase() === ADMIN_COMMAND_KEY) {
+                writeToTerminal("Real Administrator key detected. Injecting secret panel...", "success");
+                secretAdminPanel.style.display = "block";
+                loadRegisteredUsers();
+                keyInput.value = "";
+                return;
+            }
+
+            // NORMAL ACCESS KEY FOR USERS
+            if (userIn === SECRET_PASSWORD) {
+                writeToTerminal("Access key verified. Proceeding to email identification.", "success");
+                step1Box.style.display = "none";
+                step2Box.style.display = "flex";
+                lockNotice.className = "auth-gate-banner";
+                lockNotice.innerHTML = "📧 Step 2: Please enter your <strong>Email Address</strong> to log in.";
+                unlockStatus.textContent = "Status: Awaiting Email Identification...";
+                emailInput.focus();
+            } else {
+                writeToTerminal("Security Block: Invalid Access Key.", "error");
+                lockNotice.className = "auth-gate-banner error-state";
+                lockNotice.innerHTML = "Invalid Key! Please try again.";
+                keyInput.value = "";
+                keyInput.focus();
+            }
+        }
+
+        // STEP 2: SAVE ANY USER'S EMAIL INTO THE REAL ADMIN LIST
+        function saveAndVerifyUserEmail() {
+            const emailIn = emailInput.value.trim();
+            
+            if (emailIn !== "" && emailIn.includes("@") && emailIn.includes(".")) {
+                writeToTerminal(`Recording identity marker: ${emailIn}`, "info");
+
+                // 📁 ISAVE ANG EMAIL SA STORAGE (Dito mo malalaman kung sino naglagay)
+                let existingUsers = JSON.parse(localStorage.getItem('saved_user_list')) || [];
+                const logTime = new Date().toLocaleString();
+                
+                // Idagdag ang bagong user email sa listahan
+                existingUsers.push({ email: emailIn, time: logTime });
+                localStorage.setItem('saved_user_list', JSON.stringify(existingUsers));
+
+                // Panatilihing naka-login sa kasalukuyang session
+                sessionStorage.setItem('session_active_user', 'true');
+                sessionStorage.setItem('session_current_email', emailIn);
+                
+                setUIAsUnlocked(emailIn);
+                loadRegisteredUsers(); // I-refresh ang listahan sa likod
+            } else {
+                writeToTerminal("Identity syntax failure: Invalid email format.", "error");
+                lockNotice.className = "auth-gate-banner error-state";
+                lockNotice.innerHTML = "Invalid email format! Please try again.";
+            }
+        }
+
+        // TUNAY NA DAAN PARA BASAHIN ANG MGA NAG-EMAIL
+        function loadRegisteredUsers() {
+            userListTableBody.innerHTML = "";
+            let users = JSON.parse(localStorage.getItem('saved_user_list')) || [];
+            
+            if (users.length === 0) {
+                userListTableBody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:#666;">No users recorded yet.</td></tr>`;
+                return;
+            }
+
+            // Baligtarin para ang pinakabagong nag-email ang nasa pinakataas
+            users.reverse().forEach(u => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${u.email}</td><td>${u.time}</td>`;
+                userListTableBody.appendChild(row);
+            });
+        }
+
+        // I-CLEAR ANG REAL USER LIST (Admin function)
+        function clearUserList() {
+            if (confirm("Sigurado ka bang gusto mong burahin ang listahan ng mga gumamit ng email?")) {
+                localStorage.removeItem('saved_user_list');
+                loadRegisteredUsers();
+                writeToTerminal("User database list cleared by administrator.", "error");
+            }
+        }
+
+        // UNLOCK INTERFACE UPDATER
+        function setUIAsUnlocked(email) {
+            step1Box.style.display = "none";
+            step2Box.style.display = "none";
+            
+            // Mapapalitan ang display sa taas depende sa kung sino ang nag log-in
+            topUserBadge.className = "user-badge user-active";
+            topUserBadge.textContent = `User: ${email}`;
+            
+            lockNotice.className = "auth-gate-banner unlocked";
+            lockNotice.innerHTML = "🔓 System Unlocked! Session actively verified.";
+            
+            downloadBtn.removeAttribute('disabled');
+            downloadBtn.classList.remove('locked');
+            downloadBtn.innerHTML = "🚀 Download Mod Pack";
+
+            unlockStatus.style.color = "#00ff88";
+            unlockStatus.textContent = "Status: Session Active";
+            writeToTerminal("Download gateway link stream successfully established.", "success");
+        }
+
+        // SECURITY SESSION RE-CHECK
+        function enforceSecurityCheck() {
+            const token = sessionStorage.getItem('session_active_user');
+            const savedEmail = sessionStorage.getItem('session_current_email');
+            
+            if (token === 'true' && savedEmail) {
+                setUIAsUnlocked(savedEmail);
+            } else {
+                topUserBadge.className = "user-badge";
+                topUserBadge.textContent = "User: Guest";
+                
+                step1Box.style.display = "flex";
+                step2Box.style.display = "none";
+                downloadBtn.setAttribute('disabled', 'true');
+                downloadBtn.classList.add('locked');
+                downloadBtn.innerHTML = "<span>Locked (Verification Required)</span>";
+                unlockStatus.style.color = "#f7768e";
+                unlockStatus.textContent = "Status: Awaiting Verification Token...";
+            }
+        }
+
+        // GENERATE ANIME BACKGROUND PARTICLES
+        function createAnimeParticles() {
+            for (let i = 0; i < 25; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 6 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}vw`;
+                const delay = Math.random() * 12;
+                const duration = Math.random() * 8 + 8;
+                particle.style.animationDelay = `${delay}s`;
+                particle.style.animationDuration = `${duration}s`;
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        window.onload = function() {
+            createAnimeParticles();
+            enforceSecurityCheck();
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            if (!downloadBtn.classList.contains('locked')) {
+                writeToTerminal("Launching package stream via MediaFire...", "success");
+                window.location.href = FILE_DOWNLOAD_URL;
+            }
+        });
+
+        // FPS COUNTER ENGINE
+        let times = [];
+        let fps;
+        function refreshFPSLoop() {
+            window.requestAnimationFrame(() => {
+                const now = performance.now();
+                while (times.length > 0 && times[0] <= now - 1000) { times.shift(); }
+                times.push(now);
+                fps = times.length;
+                fpsCounter.textContent = `FPS: ${fps}`;
+                refreshFPSLoop();
+            });
+        }
+        refreshFPSLoop();
+    </script>
+</body>
+</html>
